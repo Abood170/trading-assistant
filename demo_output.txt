@@ -1,0 +1,166 @@
+
+==============================================================================
+1. DATA INGESTION + QUALITY GATE
+==============================================================================
+source=synthetic  rows=6000  period=2025-12-07 15:39:00+00:00 -> 2026-08-14 14:39:00+00:00
+quality: clean   ok=True   age=16s
+
+==============================================================================
+2. FEATURES + REGIME (latest bar)
+==============================================================================
+feature set version : features-1.0.0
+close=4335.92  EMA50=4346.94  EMA200=4378.58
+RSI=50.8  ADX=11.9  ATR=36.64 (pct 0.80)  structure=LH_LL
+
+==============================================================================
+3. MACRO CONTEXT
+==============================================================================
+  ! High-impact USD event 'CPI y/y' in 25 minutes — technical setups are frequently invalidated across such releases
+
+==============================================================================
+4. SIGNAL — bar 2026-08-12 05:39:00+00:00 (CPI release 25 minutes away)
+==============================================================================
+XAU/USD  [gold]  1h   strategy=trend_following@1.0.0
+STATE: HIGH_RISK   setup alignment score: 0/100
+
+MARKET STATUS
+  regime      : strong_downtrend  (ADX 27.22, ATR pct 0.93)
+  volatility  : high_volatility
+  structure   : LH_LL
+  MTF         : {'htf_regime': 'range', 'htf_structure': 'mixed', 'htf_close_vs_ema_slow': 'above'}
+
+
+SUPPORTING EVIDENCE
+  + [trend] EMA50/EMA200 stack agrees with direction  (+20)
+  + [trend] ADX 27.2 confirms trend strength  (+15)
+  + [structure] Price structure LH_LL confirms direction  (+20)
+CONTRADICTING EVIDENCE
+  - [momentum] RSI 51.7 weak for a short  (-10)
+  - [momentum] MACD histogram disagrees with direction  (-10)
+  - [volatility] ATR percentile 0.93 outside workable range (dead or erratic market)  (-10)
+  - [trend] Higher timeframe is bullish — signal fights the dominant trend  (-20)
+  - [macro] High-impact event within 25 minutes — event risk overrides technical structure  (-10)
+  - [sentiment] News sentiment (+0.24) leans against the setup  (-5)
+
+WARNINGS
+  ! High-impact USD event 'CPI y/y' in 25 minutes — technical setups are frequently invalidated across such releases
+
+RISK ENGINE BLOCKS
+  x EVENT: high-impact release in 25 min — new entries blocked within 30 min
+
+INVALIDATION
+  Close above 4439.80410 (last swing high / 2.0xATR), or ADX falling back under 20.0, or EMA stack flipping bullish.
+
+DATA
+  source=synthetic  last candle=2026-08-12 05:39:00+00:00  age=0.0s  quality=clean
+
+This is a decision-support output, not financial advice and not a prediction. The score measures how many independent conditions currently align — it is NOT a probability of profit. Historical and backtested performance does not guarantee future results. Any position can lose money.
+
+==============================================================================
+5. SAME BAR, EVENT WINDOW CLEARED — note what changes
+==============================================================================
+state=HOLD  score=0  breakdown={'trend': 10, 'momentum': -20, 'structure': 20, 'volatility': -10, 'sentiment': -5}
+entry=4384.87-4397.08  stop=4439.8  tp1=4293.32  tp2=4244.5
+size=0.01 lots  risk=48.83 (0.5%)  costs=0.55  max loss=49.38
+blocks=[]
+
+==============================================================================
+6. BACKTEST (synthetic data — plumbing check only)
+==============================================================================
+
+--- trend_following ---
+  trades                : 58
+  total_return_pct      : 11.85
+  max_drawdown_pct      : 8.93
+  sharpe                : 1.28
+  sortino               : 1.12
+  win_rate_pct          : 32.76
+  profit_factor         : 1.37
+  expectancy_r          : 0.203
+  total_costs           : 62.13
+  cost_pct_of_gross     : 4.98
+  exposure_pct          : 52.83
+  top skip reasons      : [('no EMA structure agreement', 884), ("trend strategy disabled in regime 'range'", 674), ('score_below_threshold(20)', 168)]
+
+--- breakout ---
+  trades                : 23
+  total_return_pct      : -8.05
+  max_drawdown_pct      : 10.72
+  sharpe                : -1.89
+  sortino               : -0.81
+  win_rate_pct          : 13.04
+  profit_factor         : 0.45
+  expectancy_r          : -0.508
+  total_costs           : 25.19
+  cost_pct_of_gross     : 3.23
+  exposure_pct          : 13.91
+  top skip reasons      : [('price inside range — no breakout', 2675), ("breakout strategy disabled in regime 'weak_uptrend'", 1071), ("breakout strategy disabled in regime 'weak_downtrend'", 788)]
+
+--- mean_reversion ---
+  trades                : 12
+  total_return_pct      : 6.16
+  max_drawdown_pct      : 2.4
+  sharpe                : 1.29
+  sortino               : 0.89
+  win_rate_pct          : 41.67
+  profit_factor         : 1.98
+  expectancy_r          : 0.636
+  total_costs           : 16.63
+  cost_pct_of_gross     : 2.63
+  exposure_pct          : 10.71
+  top skip reasons      : [("mean reversion disabled in regime 'strong_uptrend' — never fade a confirmed trend", 1379), ('no statistically significant deviation', 988), ("mean reversion disabled in regime 'weak_uptrend' — never fade a confirmed trend", 970)]
+
+==============================================================================
+7. WALK-FORWARD VALIDATION (out-of-sample only)
+==============================================================================
+  folds                 : 5
+  oos_trades            : 29
+  oos_total_pnl         : 397.64
+  oos_expectancy_r      : 0.205
+  oos_win_rate_pct      : 34.48
+  oos_profit_factor     : 1.27
+  profitable_folds      : 3
+  param adx_min         : [26, 22, 22, 18, 22] -> unstable — likely overfit
+  param atr_stop_multiple: [2.5, 1.5, 2.5, 2.5, 2.5] -> unstable — likely overfit
+
+==============================================================================
+8. MONTE CARLO ROBUSTNESS
+==============================================================================
+
+  cost shock +0%:
+    runs                      : 2000
+    cost_shock_pct            : 0.0
+    median_final_equity       : 10381.96
+    p5_final_equity           : 9179.84
+    p95_final_equity          : 11593.22
+    prob_profitable           : 0.698
+    median_max_drawdown_pct   : 5.21
+    p95_max_drawdown_pct      : 11.07
+    prob_50pct_loss           : 0.0
+
+  cost shock +25%:
+    runs                      : 2000
+    cost_shock_pct            : 25.0
+    median_final_equity       : 9534.16
+    p5_final_equity           : 8472.14
+    p95_final_equity          : 10622.75
+    prob_profitable           : 0.231
+    median_max_drawdown_pct   : 8.55
+    p95_max_drawdown_pct      : 16.63
+    prob_50pct_loss           : 0.0
+
+  The p95 drawdown is the number to size against, not the median. A strategy whose 5th-percentile outcome is a loss is not robust, however good the headline backtest looked.
+
+==============================================================================
+9. PAPER TRADING
+==============================================================================
+opened 410785b6: short 0.01 lots @ 4390.70 (entry cost 0.28)
+{'starting_balance': 10000, 'balance': 10096.56, 'closed_trades': 1, 'open_positions': 0, 'total_pnl': 96.56, 'win_rate_pct': 100.0, 'total_costs': 0.55, 'audit_entries': 2, 'note': 'Paper results exclude real fill risk, requotes and liquidity gaps. They are a process check, not proof of profitability.'}
+audit log: ['OPEN', 'CLOSE']
+
+==============================================================================
+REMINDER
+==============================================================================
+Synthetic data. No conclusion about any strategy can be drawn from the numbers above.
+Next: plug a real provider, re-run walk-forward on 2+ years of real data across
+several regimes, then paper trade for months before the word 'live' comes up.
